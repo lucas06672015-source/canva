@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4F46E5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Canva Light - Crie e Personalize Imagens</title>
+  <link rel="manifest" href="manifest.json">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Configurações do Tailwind para a cor de destaque */
+    .bg-primary { @apply bg-indigo-600; }
+    .text-primary { @apply text-indigo-600; }
+    .border-primary { @apply border-indigo-600; }
+  </style>
+
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+</head>
+<body class="min-h-screen bg-gray-50 flex flex-col items-center p-4">
+
+  <!-- Cabeçalho -->
+  <header class="w-full max-w-4xl flex items-center justify-between py-4">
+    <h1 class="text-3xl font-semibold text-gray-800">Canva Light</h1>
+    <a href="https://github.com" class="text-sm text-primary hover:underline">Sobre nós</a>
+  </header>
+
+  <!-- Área do editor -->
+  <section class="w-full max-w-4xl bg-white rounded-xl shadow-lg p-6 flex flex-col gap-6">
+    <!-- Toolbar -->
+    <div class="flex flex-wrap items-center gap-4">
+      <label class="flex items-center gap-2 cursor-pointer">
+        <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M3 7h18M3 12h18M3 17h18"/>
+        </svg>
+        <span class="text-sm font-medium text-gray-700">Carregar Imagem</span>
+        <input id="uploadImg" type="file" accept="image/*" class="hidden">
+      </label>
+
+      <input id="textInput" type="text" placeholder="Texto da imagem"
+             class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+
+      <input id="colorPicker" type="color" value="#ffffff"
+             class="w-10 h-10 p-0 border border-gray-300 rounded-md cursor-pointer">
+
+      <button id="addTextBtn"
+              class="bg-primary text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition">
+        Adicionar Texto
+      </button>
+
+      <button id="downloadBtn"
+              class="bg-gray-800 text-white px-4 py-2 rounded-md hover:bg-gray-900 transition">
+        Baixar PNG
+      </button>
+    </div>
+
+    <!-- Canvas -->
+    <div class="relative w-full overflow-hidden rounded-md border border-gray-200">
+      <canvas id="editorCanvas" class="w-full h-auto bg-gray-100"></canvas>
+    </div>
+
+    <!-- Exemplo de modelo -->
+    <div class="mt-4">
+      <h2 class="text-xl font-medium text-gray-800 mb-2">Modelos rápidos</h2>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <img src="https://picsum.photos/seed/1/200/200" alt="Modelo 1"
+             class="rounded-md cursor-pointer border border-gray-200 hover:shadow-lg transition"
+             onclick="loadTemplate('https://picsum.photos/seed/1/800/600')">
+        <img src="https://picsum.photos/seed/2/200/200" alt="Modelo 2"
+             class="rounded-md cursor-pointer border border-gray-200 hover:shadow-lg transition"
+             onclick="loadTemplate('https://picsum.photos/seed/2/800/600')">
+        <img src="https://picsum.photos/seed/3/200/200" alt="Modelo 3"
+             class="rounded-md cursor-pointer border border-gray-200 hover:shadow-lg transition"
+             onclick="loadTemplate('https://picsum.photos/seed/3/800/600')">
+        <img src="https://picsum.photos/seed/4/200/200" alt="Modelo 4"
+             class="rounded-md cursor-pointer border border-gray-200 hover:shadow-lg transition"
+             onclick="loadTemplate('https://picsum.photos/seed/4/800/600')">
+      </div>
+    </div>
+  </section>
+
+  <!-- Rodapé -->
+  <footer class="w-full max-w-4xl text-center text-gray-500 py-6 mt-8">
+    © 2026 Canva Light – Todos os direitos reservados.
+  </footer>
+
+  <!-- Scripts -->
+  <script>
+    const canvas = document.getElementById('editorCanvas');
+    const ctx = canvas.getContext('2d');
+    let baseImage = null;
+    const defaultWidth = 800;
+    const defaultHeight = 600;
+
+    // Ajusta tamanho do canvas
+    function resizeCanvas(w = defaultWidth, h = defaultHeight) {
+      canvas.width = w;
+      canvas.height = h;
+      if (baseImage) drawBaseImage();
+    }
+
+    // Carrega imagem base
+    function drawBaseImage() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(baseImage, 0, 0, canvas.width, canvas.height);
+    }
+
+    // Upload de imagem
+    document.getElementById('uploadImg').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        baseImage = img;
+        resizeCanvas(img.width, img.height);
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    // Carregar modelo rápido
+    function loadTemplate(url) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        baseImage = img;
+        resizeCanvas(img.width, img.height);
+      };
+      img.src = url;
+    }
+
+    // Adicionar texto
+    document.getElementById('addTextBtn').addEventListener('click', () => {
+      const text = document.getElementById('textInput').value.trim();
+      if (!text) return alert('Digite o texto que deseja adicionar.');
+      const color = document.getElementById('colorPicker').value;
+      const fontSize = Math.max(24, canvas.width * 0.05); // tamanho responsivo
+      ctx.font = `${fontSize}px sans-serif`;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+    });
+
+    // Baixar PNG
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'imagem-criada.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    // Inicializa canvas vazio
+    resizeCanvas();
+
+    // PWA: registro do Service Worker
+    if (location.protocol === 'https:') {
+      try {
+        navigator.serviceWorker.register('sw.js')
+          .then(() => console.log('Service Worker registrado'))
+          .catch(err => console.error('Erro ao registrar Service Worker:', err));
+      } catch (e) {
+        console.error('Service Worker não suportado', e);
+      }
+    }
+  </script>
+</body>
+</html>
