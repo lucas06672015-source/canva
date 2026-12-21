@@ -5,13 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#4F46E5">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Canva Light - Crie e Personalize Imagens</title>
+  <title>Canva Light – Editor Profissional</title>
   <link rel="manifest" href="manifest.json">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     .bg-primary { @apply bg-indigo-600; }
     .text-primary { @apply text-indigo-600; }
     .border-primary { @apply border-indigo-600; }
+    .grid-overlay {
+      background-image:
+        linear-gradient(to right, #e5e7eb 1px, transparent 1px),
+        linear-gradient(to bottom, #e5e7eb 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
   </style>
 
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -20,15 +26,15 @@
 <body class="min-h-screen bg-gray-50 flex flex-col items-center p-4">
 
   <!-- Cabeçalho -->
-  <header class="w-full max-w-4xl flex items-center justify-between py-4">
+  <header class="w-full max-w-5xl flex items-center justify-between py-4">
     <h1 class="text-3xl font-semibold text-gray-800">Canva Light</h1>
     <a href="https://github.com" class="text-sm text-primary hover:underline">Sobre nós</a>
   </header>
 
   <!-- Área do editor -->
-  <section class="w-full max-w-4xl bg-white rounded-xl shadow-lg p-6 flex flex-col gap-6">
+  <section class="w-full max-w-5xl bg-white rounded-xl shadow-lg p-6 flex flex-col gap-6">
     <!-- Toolbar -->
-    <div class="flex flex-wrap items-center gap-4">
+    <div class="flex flex-wrap items-center gap-3">
 
       <!-- Upload de fundo -->
       <label class="flex items-center gap-2 cursor-pointer">
@@ -40,9 +46,36 @@
         <input id="uploadImg" type="file" accept="image/*" class="hidden">
       </label>
 
+      <!-- Cor de fundo -->
+      <label class="flex items-center gap-2">
+        <span class="text-sm text-gray-700">Fundo</span>
+        <input id="bgColorPicker" type="color" value="#ffffff"
+               class="w-10 h-10 p-0 border border-gray-300 rounded-md cursor-pointer">
+      </label>
+
       <!-- Texto -->
       <input id="textInput" type="text" placeholder="Texto da imagem"
              class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+
+      <!-- Font Family -->
+      <select id="fontSelect" class="border border-gray-300 rounded-md px-2 py-1">
+        <option value="sans-serif">Sans</option>
+        <option value="serif">Serif</option>
+        <option value="monospace">Mono</option>
+        <option value="cursive">Cursive</option>
+        <option value="fantasy">Fantasy</option>
+      </select>
+
+      <!-- Estilos de texto -->
+      <button id="boldBtn" class="p-1 border border-gray-300 rounded-md hover:bg-gray-200">
+        <strong>B</strong>
+      </button>
+      <button id="italicBtn" class="p-1 border border-gray-300 rounded-md hover:bg-gray-200">
+        <em>I</em>
+      </button>
+      <button id="underlineBtn" class="p-1 border border-gray-300 rounded-md hover:bg-gray-200">
+        <u>U</u>
+      </button>
 
       <!-- Emoji -->
       <select id="emojiSelect" class="border border-gray-300 rounded-md px-2 py-1">
@@ -57,16 +90,38 @@
       <select id="shapeSelect" class="border border-gray-300 rounded-md px-2 py-1">
         <option value="rect">Retângulo</option>
         <option value="circle">Círculo</option>
+        <option value="triangle">Triângulo</option>
       </select>
 
-      <!-- Cor (texto e forma) -->
+      <!-- Cor (texto, forma, pincel) -->
       <input id="colorPicker" type="color" value="#000000"
              class="w-10 h-10 p-0 border border-gray-300 rounded-md cursor-pointer">
 
-      <!-- Tamanho / escala -->
+      <!-- Opacidade -->
+      <label class="flex items-center gap-2">
+        <span class="text-sm text-gray-700">Opacidade</span>
+        <input id="opacitySlider" type="range" min="0" max="100" step="5" value="100"
+               class="w-24">
+      </label>
+
+      <!-- Tamanho (texto/emoji/forma) -->
       <label class="flex items-center gap-2">
         <span class="text-sm text-gray-700">Tamanho</span>
         <input id="sizeSlider" type="range" min="24" max="200" step="2" value="48"
+               class="w-32">
+      </label>
+
+      <!-- Espessura do pincel (desenho livre) -->
+      <label class="flex items-center gap-2">
+        <span class="text-sm text-gray-700">Espessura</span>
+        <input id="brushSizeSlider" type="range" min="2" max="30" step="1" value="5"
+               class="w-32">
+      </label>
+
+      <!-- Rotação -->
+      <label class="flex items-center gap-2">
+        <span class="text-sm text-gray-700">Rotação</span>
+        <input id="rotateSlider" type="range" min="-180" max="180" step="1" value="0"
                class="w-32">
       </label>
 
@@ -95,20 +150,91 @@
         </svg>
       </label>
 
+      <button id="drawModeBtn"
+              class="bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700 transition">
+        Desenho Livre
+      </button>
+
+      <button id="clearDrawBtn"
+              class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition">
+        Limpar Desenho
+      </button>
+
+      <button id="flipHBtn"
+              class="bg-primary text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition">
+        Espelhar H
+      </button>
+
+      <button id="flipVBtn"
+              class="bg-primary text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition">
+        Espelhar V
+      </button>
+
+      <select id="filterSelect"
+              class="border border-gray-300 rounded-md px-2 py-1">
+        <option value="none">Sem filtro</option>
+        <option value="grayscale(100%)">Preto & Branco</option>
+        <option value="sepia(100%)">Sépia</option>
+        <option value="invert(100%)">Inverter</option>
+        <option value="blur(4px)">Desfocar</option>
+        <option value="contrast(200%)">Contraste</option>
+        <option value="brightness(150%)">Brilho</option>
+      </select>
+
+      <button id="cropBtn"
+              class="bg-primary text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition">
+        Recortar
+      </button>
+
+      <button id="gridToggleBtn"
+              class="bg-primary text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition">
+        Grade
+      </button>
+
+      <button id="undoBtn"
+              class="bg-gray-500 text-white px-3 py-2 rounded-md hover:bg-gray-600 transition">
+        ⎌ Undo
+      </button>
+
+      <button id="redoBtn"
+              class="bg-gray-500 text-white px-3 py-2 rounded-md hover:bg-gray-600 transition">
+        ↻ Redo
+      </button>
+
       <button id="deleteObjBtn"
               class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition">
         Excluir Selecionado
       </button>
 
-      <button id="downloadBtn"
+      <button id="downloadPngBtn"
               class="bg-gray-800 text-white px-4 py-2 rounded-md hover:bg-gray-900 transition">
         Baixar PNG
       </button>
+
+      <button id="downloadJpgBtn"
+              class="bg-gray-800 text-white px-4 py-2 rounded-md hover:bg-gray-900 transition">
+        Baixar JPG
+      </button>
+
+      <button id="downloadSvgBtn"
+              class="bg-gray-800 text-white px-4 py-2 rounded-md hover:bg-gray-900 transition">
+        Baixar SVG
+      </button>
     </div>
 
-    <!-- Canvas -->
-    <div class="relative w-full overflow-hidden rounded-md border border-gray-200">
-      <canvas id="editorCanvas" class="w-full h-auto bg-gray-100 touch-none"></canvas>
+    <!-- Área principal -->
+    <div class="flex gap-4">
+      <!-- Canvas -->
+      <div class="relative flex-1 overflow-hidden rounded-md border border-gray-200">
+        <canvas id="editorCanvas" class="w-full h-auto bg-gray-100 touch-none"></canvas>
+        <canvas id="gridCanvas" class="absolute inset-0 pointer-events-none hidden"></canvas>
+      </div>
+
+      <!-- Painel de Camadas -->
+      <aside class="w-64 max-h-[600px] overflow-y-auto bg-gray-50 rounded-md border border-gray-200 p-2">
+        <h2 class="text-lg font-medium text-gray-800 mb-2">Camadas</h2>
+        <ul id="layersList" class="space-y-1 text-sm"></ul>
+      </aside>
     </div>
 
     <!-- Modelos rápidos -->
@@ -132,74 +258,203 @@
   </section>
 
   <!-- Rodapé -->
-  <footer class="w-full max-w-4xl text-center text-gray-500 py-6 mt-8">
+  <footer class="w-full max-w-5xl text-center text-gray-500 py-6 mt-8">
     © 2026 Canva Light – Todos os direitos reservados.
   </footer>
 
   <!-- Scripts -->
   <script>
-    // ---------- Canvas ----------
+    // ---------- Configurações ----------
     const canvas = document.getElementById('editorCanvas');
     const ctx = canvas.getContext('2d');
+    const gridCanvas = document.getElementById('gridCanvas');
+    const gridCtx = gridCanvas.getContext('2d');
+
     const defaultWidth = 800;
     const defaultHeight = 600;
     let baseImage = null;
+    let currentFilter = 'none';
+    let backgroundColor = '#ffffff';
+    let showGrid = false;
 
     // ---------- Estrutura de objetos ----------
-    // Cada objeto: {id, type:'text'|'emoji'|'shape'|'sticker', content, x, y, size, color, shape}
+    // Cada objeto: {id, type, content, x, y, size, color, shape, rotation, flipH, flipV, opacity, font, bold, italic, underline, filter, points}
     const objects = [];
     let selectedObj = null;
     let isDragging = false;
     let dragOffset = {x:0, y:0};
 
-    // ---------- Utilitários ----------
-    const generateId = () => '_' + Math.random().toString(36).substr(2, 9);
+    // ---------- Estado de desenho livre ----------
+    let drawMode = false;
+    let drawingPath = null;
 
+    // ---------- Histórico ----------
+    const history = [];
+    const redoStack = [];
+    const pushHistory = () => {
+      const snapshot = {
+        objects: JSON.parse(JSON.stringify(objects)),
+        baseImageSrc: baseImage ? baseImage.src : null,
+        backgroundColor,
+        filter: currentFilter
+      };
+      history.push(snapshot);
+      if (history.length > 50) history.shift();
+      redoStack.length = 0; // limpa redo
+    };
+    const loadSnapshot = (snap) => {
+      objects.length = 0;
+      snap.objects.forEach(o => objects.push(o));
+      if (snap.baseImageSrc) {
+        const img = new Image();
+        img.onload = () => {
+          baseImage = img;
+          resizeCanvas(img.width, img.height);
+          drawAll();
+        };
+        img.src = snap.baseImageSrc;
+      } else {
+        baseImage = null;
+        resizeCanvas();
+      }
+      backgroundColor = snap.backgroundColor;
+      currentFilter = snap.filter;
+      drawAll();
+    };
+    const undo = () => {
+      if (!history.length) return;
+      const snap = history.pop();
+      redoStack.push({
+        objects: JSON.parse(JSON.stringify(objects)),
+        baseImageSrc: baseImage ? baseImage.src : null,
+        backgroundColor,
+        filter: currentFilter
+      });
+      loadSnapshot(snap);
+    };
+    const redo = () => {
+      if (!redoStack.length) return;
+      const snap = redoStack.pop();
+      history.push({
+        objects: JSON.parse(JSON.stringify(objects)),
+        baseImageSrc: baseImage ? baseImage.src : null,
+        backgroundColor,
+        filter: currentFilter
+      });
+      loadSnapshot(snap);
+    };
+
+    // ---------- Canvas ----------
     function resizeCanvas(w = defaultWidth, h = defaultHeight) {
       canvas.width = w;
       canvas.height = h;
+      gridCanvas.width = w;
+      gridCanvas.height = h;
       drawAll();
+    }
+
+    function drawGrid() {
+      if (!showGrid) { gridCtx.clearRect(0,0,gridCanvas.width,gridCanvas.height); return; }
+      const step = 20;
+      gridCtx.clearRect(0,0,gridCanvas.width,gridCanvas.height);
+      gridCtx.strokeStyle = '#e5e7eb';
+      gridCtx.lineWidth = 1;
+      for (let x=0; x<=gridCanvas.width; x+=step) {
+        gridCtx.beginPath();
+        gridCtx.moveTo(x,0);
+        gridCtx.lineTo(x,gridCanvas.height);
+        gridCtx.stroke();
+      }
+      for (let y=0; y<=gridCanvas.height; y+=step) {
+        gridCtx.beginPath();
+        gridCtx.moveTo(0,y);
+        gridCtx.lineTo(gridCanvas.width,y);
+        gridCtx.stroke();
+      }
     }
 
     function drawAll() {
       ctx.clearRect(0,0,canvas.width,canvas.height);
-      // Fundo
+      // Fundo colorido
+      ctx.fillStyle = backgroundColor;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      // Filtro da imagem de fundo
+      ctx.filter = currentFilter;
       if (baseImage) {
         ctx.drawImage(baseImage,0,0,canvas.width,canvas.height);
-      } else {
-        ctx.fillStyle = '#f3f4f6';
-        ctx.fillRect(0,0,canvas.width,canvas.height);
       }
+      ctx.filter = 'none';
+
       // Objetos
       objects.forEach(obj => {
         ctx.save();
+        ctx.globalAlpha = (obj.opacity !== undefined) ? obj.opacity : 1;
         ctx.translate(obj.x, obj.y);
+        if (obj.rotation) ctx.rotate(obj.rotation * Math.PI/180);
+        const sx = obj.flipH ? -1 : 1;
+        const sy = obj.flipV ? -1 : 1;
+        ctx.scale(sx, sy);
+        if (obj.filter) ctx.filter = obj.filter; else ctx.filter = 'none';
+
         if (obj.type === 'text' || obj.type === 'emoji') {
-          ctx.font = `${obj.size}px sans-serif`;
+          ctx.font = `${obj.bold?'bold':''} ${obj.italic?'italic':''} ${obj.size}px ${obj.font||'sans-serif'}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillStyle = obj.type === 'text' ? obj.color : '#000';
           ctx.fillText(obj.content,0,0);
+          if (obj.underline) {
+            const textMetrics = ctx.measureText(obj.content);
+            const underlineY = obj.size/2;
+            ctx.strokeStyle = obj.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-textMetrics.width/2, underlineY);
+            ctx.lineTo(textMetrics.width/2, underlineY);
+            ctx.stroke();
+          }
         } else if (obj.type === 'shape') {
           ctx.fillStyle = obj.color;
+          const r = obj.size/2;
           if (obj.shape === 'rect') {
-            ctx.fillRect(-obj.size/2, -obj.size/2, obj.size, obj.size);
+            ctx.fillRect(-r,-r,obj.size,obj.size);
           } else if (obj.shape === 'circle') {
             ctx.beginPath();
-            ctx.arc(0,0,obj.size/2,0,Math.PI*2);
+            ctx.arc(0,0,r,0,Math.PI*2);
+            ctx.fill();
+          } else if (obj.shape === 'triangle') {
+            ctx.beginPath();
+            ctx.moveTo(0,-r);
+            ctx.lineTo(r,r);
+            ctx.lineTo(-r,r);
+            ctx.closePath();
             ctx.fill();
           }
         } else if (obj.type === 'sticker') {
-          const img = obj.content; // Image element
+          const img = obj.content;
           const half = obj.size/2;
           ctx.drawImage(img, -half, -half, obj.size, obj.size);
+        } else if (obj.type === 'draw') {
+          ctx.strokeStyle = obj.color;
+          ctx.lineWidth = obj.size;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          obj.points.forEach((p,i)=> {
+            if (i===0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          });
+          ctx.stroke();
         }
         ctx.restore();
       });
-      // Destaque do selecionado
-      if (selectedObj) {
+
+      // Destaque do selecionado (exceto desenho)
+      if (selectedObj && selectedObj.type !== 'draw') {
         ctx.save();
         ctx.translate(selectedObj.x, selectedObj.y);
+        if (selectedObj.rotation) ctx.rotate(selectedObj.rotation * Math.PI/180);
+        const sx = selectedObj.flipH ? -1 : 1;
+        const sy = selectedObj.flipV ? -1 : 1;
+        ctx.scale(sx, sy);
         ctx.strokeStyle = '#4F46E5';
         ctx.lineWidth = 2;
         ctx.setLineDash([6,4]);
@@ -208,11 +463,34 @@
           ctx.beginPath();
           ctx.arc(0,0,r);
           ctx.stroke();
+        } else if (selectedObj.type === 'shape' && selectedObj.shape === 'triangle') {
+          ctx.beginPath();
+          ctx.moveTo(0,-r);
+          ctx.lineTo(r,r);
+          ctx.lineTo(-r,r);
+          ctx.closePath();
+          ctx.stroke();
         } else {
           ctx.strokeRect(-r,-r,selectedObj.size,selectedObj.size);
         }
         ctx.restore();
       }
+
+      // Guias de alinhamento (centro da tela)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(79,70,229,0.5)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5,5]);
+      ctx.beginPath();
+      ctx.moveTo(canvas.width/2,0);
+      ctx.lineTo(canvas.width/2,canvas.height);
+      ctx.moveTo(0,canvas.height/2);
+      ctx.lineTo(canvas.width,canvas.height/2);
+      ctx.stroke();
+      ctx.restore();
+
+      drawGrid();
+      updateLayersPanel();
     }
 
     // ---------- Upload de fundo ----------
@@ -222,9 +500,16 @@
       const img = new Image();
       img.onload = () => {
         baseImage = img;
+        pushHistory();
         resizeCanvas(img.width, img.height);
       };
       img.src = URL.createObjectURL(file);
+    });
+
+    // ---------- Cor de fundo ----------
+    document.getElementById('bgColorPicker').addEventListener('input', e => {
+      backgroundColor = e.target.value;
+      drawAll();
     });
 
     // ---------- Modelos ----------
@@ -233,6 +518,7 @@
       img.crossOrigin = 'anonymous';
       img.onload = () => {
         baseImage = img;
+        pushHistory();
         resizeCanvas(img.width, img.height);
       };
       img.src = url;
@@ -244,6 +530,7 @@
       if (!txt) return alert('Digite o texto que deseja adicionar.');
       const color = document.getElementById('colorPicker').value;
       const size = parseInt(document.getElementById('sizeSlider').value);
+      const font = document.getElementById('fontSelect').value;
       const obj = {
         id: generateId(),
         type: 'text',
@@ -251,12 +538,31 @@
         x: canvas.width/2,
         y: canvas.height/2,
         size,
-        color
+        color,
+        font,
+        bold: false,
+        italic: false,
+        underline: false,
+        rotation: 0,
+        flipH: false,
+        flipV: false,
+        opacity: parseInt(document.getElementById('opacitySlider').value)/100
       };
       objects.push(obj);
       selectedObj = obj;
+      pushHistory();
       drawAll();
     });
+
+    // ---------- Estilos de texto ----------
+    const toggleStyle = (prop) => {
+      if (!selectedObj || selectedObj.type !== 'text') return;
+      selectedObj[prop] = !selectedObj[prop];
+      drawAll();
+    };
+    document.getElementById('boldBtn').addEventListener('click', () => toggleStyle('bold'));
+    document.getElementById('italicBtn').addEventListener('click', () => toggleStyle('italic'));
+    document.getElementById('underlineBtn').addEventListener('click', () => toggleStyle('underline'));
 
     // ---------- Adição de Emoji ----------
     document.getElementById('addEmojiBtn').addEventListener('click', () => {
@@ -269,10 +575,14 @@
         x: canvas.width/2,
         y: canvas.height/2,
         size,
-        color: '#000'
+        rotation: 0,
+        flipH: false,
+        flipV: false,
+        opacity: parseInt(document.getElementById('opacitySlider').value)/100
       };
       objects.push(obj);
       selectedObj = obj;
+      pushHistory();
       drawAll();
     });
 
@@ -289,10 +599,15 @@
         x: canvas.width/2,
         y: canvas.height/2,
         size,
-        color
+        color,
+        rotation: 0,
+        flipH: false,
+        flipV: false,
+        opacity: parseInt(document.getElementById('opacitySlider').value)/100
       };
       objects.push(obj);
       selectedObj = obj;
+      pushHistory();
       drawAll();
     });
 
@@ -310,10 +625,14 @@
           x: canvas.width/2,
           y: canvas.height/2,
           size,
-          color: null
+          rotation: 0,
+          flipH: false,
+          flipV: false,
+          opacity: parseInt(document.getElementById('opacitySlider').value)/100
         };
         objects.push(obj);
         selectedObj = obj;
+        pushHistory();
         drawAll();
       };
       img.src = URL.createObjectURL(file);
@@ -324,21 +643,47 @@
       const rect = canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
+
+      // Recorte
+      if (cropMode) {
+        cropStart = {x: mx, y: my};
+        return;
+      }
+
+      // Desenho livre
+      if (drawMode) {
+        drawingPath = {
+          id: generateId(),
+          type: 'draw',
+          points: [{x: mx, y: my}],
+          color: document.getElementById('colorPicker').value,
+          size: parseInt(document.getElementById('brushSizeSlider').value),
+          opacity: parseInt(document.getElementById('opacitySlider').value)/100
+        };
+        objects.push(drawingPath);
+        selectedObj = null;
+        pushHistory();
+        drawAll();
+        return;
+      }
+
+      // Seleção de objetos
       selectedObj = null;
       for (let i = objects.length-1; i>=0; i--) {
         const o = objects[i];
+        if (o.type === 'draw') continue;
         const dx = mx - o.x;
         const dy = my - o.y;
         const r = o.size/2;
-        // Para texto/emoji usamos círculo de raio aproximado
         if (dx*dx + dy*dy <= r*r) {
           selectedObj = o;
           dragOffset.x = dx;
           dragOffset.y = dy;
           isDragging = true;
-          // traz objeto para frente
+          // traz ao topo
           objects.splice(i,1);
           objects.push(o);
+          pushHistory();
           break;
         }
       }
@@ -346,76 +691,146 @@
     });
 
     canvas.addEventListener('mousemove', e => {
-      if (!isDragging || !selectedObj) return;
       const rect = canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
+
+      // Recorte
+      if (cropMode && cropStart) {
+        cropEnd = {x: mx, y: my};
+        drawAll();
+        // desenha retângulo de recorte temporário
+        ctx.save();
+        ctx.strokeStyle = '#4F46E5';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6,4]);
+        ctx.strokeRect(cropStart.x, cropStart.y, cropEnd.x - cropStart.x, cropEnd.y - cropStart.y);
+        ctx.restore();
+        return;
+      }
+
+      // Desenho livre
+      if (drawMode && drawingPath) {
+        drawingPath.points.push({x: mx, y: my});
+        drawAll();
+        return;
+      }
+
+      // Drag de objeto
+      if (!isDragging || !selectedObj) return;
       selectedObj.x = mx - dragOffset.x;
       selectedObj.y = my - dragOffset.y;
       drawAll();
     });
 
-    const stopDrag = () => { isDragging = false; };
+    const stopDrag = () => {
+      isDragging = false;
+      drawingPath = null;
+      if (cropMode && cropStart && cropEnd) finalizeCrop();
+    };
     canvas.addEventListener('mouseup', stopDrag);
     canvas.addEventListener('mouseleave', stopDrag);
+    canvas.addEventListener('touchend', stopDrag);
+    canvas.addEventListener('touchcancel', stopDrag);
 
     // ---------- Controle de tamanho ----------
     document.getElementById('sizeSlider').addEventListener('input', e => {
       const newSize = parseInt(e.target.value);
-      if (selectedObj) {
+      if (selectedObj && selectedObj.type !== 'draw') {
         selectedObj.size = newSize;
+        drawAll();
+      }
+    });
+
+    // ---------- Controle de espessura do pincel ----------
+    document.getElementById('brushSizeSlider').addEventListener('input', e => {
+      const newSize = parseInt(e.target.value);
+      if (selectedObj && selectedObj.type === 'draw') {
+        selectedObj.size = newSize;
+        drawAll();
+      }
+    });
+
+    // ---------- Controle de opacidade ----------
+    document.getElementById('opacitySlider').addEventListener('input', e => {
+      const op = parseInt(e.target.value)/100;
+      if (selectedObj) {
+        selectedObj.opacity = op;
         drawAll();
       }
     });
 
     // ---------- Controle de cor ----------
     document.getElementById('colorPicker').addEventListener('input', e => {
+      const col = e.target.value;
       if (!selectedObj) return;
       if (selectedObj.type === 'text' || selectedObj.type === 'shape') {
-        selectedObj.color = e.target.value;
+        selectedObj.color = col;
+        drawAll();
+      } else if (selectedObj.type === 'draw') {
+        selectedObj.color = col;
         drawAll();
       }
     });
 
-    // ---------- Excluir objeto ----------
-    document.getElementById('deleteObjBtn').addEventListener('click', () => {
-      if (!selectedObj) return;
-      const idx = objects.findIndex(o => o.id === selectedObj.id);
-      if (idx !== -1) objects.splice(idx,1);
-      selectedObj = null;
+    // ---------- Rotação ----------
+    document.getElementById('rotateSlider').addEventListener('input', e => {
+      const deg = parseInt(e.target.value);
+      if (selectedObj) {
+        selectedObj.rotation = deg;
+        drawAll();
+      }
+    });
+
+    // ---------- Espelhamento ----------
+    document.getElementById('flipHBtn').addEventListener('click', () => {
+      if (selectedObj) {
+        selectedObj.flipH = !selectedObj.flipH;
+        drawAll();
+      }
+    });
+    document.getElementById('flipVBtn').addEventListener('click', () => {
+      if (selectedObj) {
+        selectedObj.flipV = !selectedObj.flipV;
+        drawAll();
+      }
+    });
+
+    // ---------- Filtros ----------
+    document.getElementById('filterSelect').addEventListener('change', e => {
+      const val = e.target.value;
+      if (selectedObj && selectedObj.type !== 'draw') {
+        selectedObj.filter = val === 'none' ? null : val;
+        drawAll();
+      } else {
+        currentFilter = val;
+        drawAll();
+      }
+    });
+
+    // ---------- Modo Desenho Livre ----------
+    document.getElementById('drawModeBtn').addEventListener('click', () => {
+      drawMode = !drawMode;
+      const btn = document.getElementById('drawModeBtn');
+      btn.textContent = drawMode ? 'Desenho Livre (ON)' : 'Desenho Livre';
+      btn.classList.toggle('bg-primary');
+      btn.classList.toggle('bg-gray-600');
+    });
+
+    // ---------- Limpar desenhos livres ----------
+    document.getElementById('clearDrawBtn').addEventListener('click', () => {
+      for (let i = objects.length-1; i>=0; i--) {
+        if (objects[i].type === 'draw') objects.splice(i,1);
+      }
+      pushHistory();
       drawAll();
     });
-    // Tecla Delete
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Delete' && selectedObj) {
-        const idx = objects.findIndex(o => o.id === selectedObj.id);
-        if (idx !== -1) objects.splice(idx,1);
-        selectedObj = null;
-        drawAll();
-      }
-    });
 
-    // ---------- Download ----------
-    document.getElementById('downloadBtn').addEventListener('click', () => {
-      const link = document.createElement('a');
-      link.download = 'imagem-criada.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    });
-
-    // ---------- Inicialização ----------
-    resizeCanvas();
-
-    // ---------- PWA ----------
-    if (location.protocol === 'https:') {
-      try {
-        navigator.serviceWorker.register('sw.js')
-          .then(() => console.log('Service Worker registrado'))
-          .catch(err => console.error('Erro ao registrar Service Worker:', err));
-      } catch (e) {
-        console.error('Service Worker não suportado', e);
-      }
-    }
-  </script>
-</body>
-</html>
+    // ---------- Recorte ----------
+    let cropMode = false;
+    let cropStart = null;
+    let cropEnd = null;
+    document.getElementById('cropBtn').addEventListener('click', () => {
+      cropMode = !cropMode;
+      const btn = document.getElementById('cropBtn');
+      btn.text<script>if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){})}</script>
