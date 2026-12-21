@@ -9,7 +9,6 @@
   <link rel="manifest" href="manifest.json">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    /* Configurações do Tailwind para a cor de destaque */
     .bg-primary { @apply bg-indigo-600; }
     .text-primary { @apply text-indigo-600; }
     .border-primary { @apply border-indigo-600; }
@@ -30,6 +29,8 @@
   <section class="w-full max-w-4xl bg-white rounded-xl shadow-lg p-6 flex flex-col gap-6">
     <!-- Toolbar -->
     <div class="flex flex-wrap items-center gap-4">
+
+      <!-- Upload de fundo -->
       <label class="flex items-center gap-2 cursor-pointer">
         <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -39,15 +40,64 @@
         <input id="uploadImg" type="file" accept="image/*" class="hidden">
       </label>
 
+      <!-- Texto -->
       <input id="textInput" type="text" placeholder="Texto da imagem"
              class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
 
-      <input id="colorPicker" type="color" value="#ffffff"
+      <!-- Emoji -->
+      <select id="emojiSelect" class="border border-gray-300 rounded-md px-2 py-1">
+        <option value="😀">😀</option>
+        <option value="🎉">🎉</option>
+        <option value="❤️">❤️</option>
+        <option value="🚀">🚀</option>
+        <option value="🌟">🌟</option>
+      </select>
+
+      <!-- Forma -->
+      <select id="shapeSelect" class="border border-gray-300 rounded-md px-2 py-1">
+        <option value="rect">Retângulo</option>
+        <option value="circle">Círculo</option>
+      </select>
+
+      <!-- Cor (texto e forma) -->
+      <input id="colorPicker" type="color" value="#000000"
              class="w-10 h-10 p-0 border border-gray-300 rounded-md cursor-pointer">
 
+      <!-- Tamanho / escala -->
+      <label class="flex items-center gap-2">
+        <span class="text-sm text-gray-700">Tamanho</span>
+        <input id="sizeSlider" type="range" min="24" max="200" step="2" value="48"
+               class="w-32">
+      </label>
+
+      <!-- Botões de ação -->
       <button id="addTextBtn"
               class="bg-primary text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition">
         Adicionar Texto
+      </button>
+
+      <button id="addEmojiBtn"
+              class="bg-primary text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition">
+        Adicionar Emoji
+      </button>
+
+      <button id="addShapeBtn"
+              class="bg-primary text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition">
+        Adicionar Forma
+      </button>
+
+      <label class="flex items-center gap-2 cursor-pointer">
+        <span class="text-sm text-gray-700">Adesivo</span>
+        <input id="stickerUpload" type="file" accept="image/*" class="hidden">
+        <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 12v6m0 0l-3-3m3 3l3-3"/>
+        </svg>
+      </label>
+
+      <button id="deleteObjBtn"
+              class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition">
+        Excluir Selecionado
       </button>
 
       <button id="downloadBtn"
@@ -58,10 +108,10 @@
 
     <!-- Canvas -->
     <div class="relative w-full overflow-hidden rounded-md border border-gray-200">
-      <canvas id="editorCanvas" class="w-full h-auto bg-gray-100"></canvas>
+      <canvas id="editorCanvas" class="w-full h-auto bg-gray-100 touch-none"></canvas>
     </div>
 
-    <!-- Exemplo de modelo -->
+    <!-- Modelos rápidos -->
     <div class="mt-4">
       <h2 class="text-xl font-medium text-gray-800 mb-2">Modelos rápidos</h2>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -88,26 +138,84 @@
 
   <!-- Scripts -->
   <script>
+    // ---------- Canvas ----------
     const canvas = document.getElementById('editorCanvas');
     const ctx = canvas.getContext('2d');
-    let baseImage = null;
     const defaultWidth = 800;
     const defaultHeight = 600;
+    let baseImage = null;
 
-    // Ajusta tamanho do canvas
+    // ---------- Estrutura de objetos ----------
+    // Cada objeto: {id, type:'text'|'emoji'|'shape'|'sticker', content, x, y, size, color, shape}
+    const objects = [];
+    let selectedObj = null;
+    let isDragging = false;
+    let dragOffset = {x:0, y:0};
+
+    // ---------- Utilitários ----------
+    const generateId = () => '_' + Math.random().toString(36).substr(2, 9);
+
     function resizeCanvas(w = defaultWidth, h = defaultHeight) {
       canvas.width = w;
       canvas.height = h;
-      if (baseImage) drawBaseImage();
+      drawAll();
     }
 
-    // Carrega imagem base
-    function drawBaseImage() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(baseImage, 0, 0, canvas.width, canvas.height);
+    function drawAll() {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      // Fundo
+      if (baseImage) {
+        ctx.drawImage(baseImage,0,0,canvas.width,canvas.height);
+      } else {
+        ctx.fillStyle = '#f3f4f6';
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+      }
+      // Objetos
+      objects.forEach(obj => {
+        ctx.save();
+        ctx.translate(obj.x, obj.y);
+        if (obj.type === 'text' || obj.type === 'emoji') {
+          ctx.font = `${obj.size}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = obj.type === 'text' ? obj.color : '#000';
+          ctx.fillText(obj.content,0,0);
+        } else if (obj.type === 'shape') {
+          ctx.fillStyle = obj.color;
+          if (obj.shape === 'rect') {
+            ctx.fillRect(-obj.size/2, -obj.size/2, obj.size, obj.size);
+          } else if (obj.shape === 'circle') {
+            ctx.beginPath();
+            ctx.arc(0,0,obj.size/2,0,Math.PI*2);
+            ctx.fill();
+          }
+        } else if (obj.type === 'sticker') {
+          const img = obj.content; // Image element
+          const half = obj.size/2;
+          ctx.drawImage(img, -half, -half, obj.size, obj.size);
+        }
+        ctx.restore();
+      });
+      // Destaque do selecionado
+      if (selectedObj) {
+        ctx.save();
+        ctx.translate(selectedObj.x, selectedObj.y);
+        ctx.strokeStyle = '#4F46E5';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6,4]);
+        const r = selectedObj.size/2;
+        if (selectedObj.type === 'shape' && selectedObj.shape === 'circle') {
+          ctx.beginPath();
+          ctx.arc(0,0,r);
+          ctx.stroke();
+        } else {
+          ctx.strokeRect(-r,-r,selectedObj.size,selectedObj.size);
+        }
+        ctx.restore();
+      }
     }
 
-    // Upload de imagem
+    // ---------- Upload de fundo ----------
     document.getElementById('uploadImg').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
@@ -119,7 +227,7 @@
       img.src = URL.createObjectURL(file);
     });
 
-    // Carregar modelo rápido
+    // ---------- Modelos ----------
     function loadTemplate(url) {
       const img = new Image();
       img.crossOrigin = 'anonymous';
@@ -130,20 +238,164 @@
       img.src = url;
     }
 
-    // Adicionar texto
+    // ---------- Adição de Texto ----------
     document.getElementById('addTextBtn').addEventListener('click', () => {
-      const text = document.getElementById('textInput').value.trim();
-      if (!text) return alert('Digite o texto que deseja adicionar.');
+      const txt = document.getElementById('textInput').value.trim();
+      if (!txt) return alert('Digite o texto que deseja adicionar.');
       const color = document.getElementById('colorPicker').value;
-      const fontSize = Math.max(24, canvas.width * 0.05); // tamanho responsivo
-      ctx.font = `${fontSize}px sans-serif`;
-      ctx.fillStyle = color;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+      const size = parseInt(document.getElementById('sizeSlider').value);
+      const obj = {
+        id: generateId(),
+        type: 'text',
+        content: txt,
+        x: canvas.width/2,
+        y: canvas.height/2,
+        size,
+        color
+      };
+      objects.push(obj);
+      selectedObj = obj;
+      drawAll();
     });
 
-    // Baixar PNG
+    // ---------- Adição de Emoji ----------
+    document.getElementById('addEmojiBtn').addEventListener('click', () => {
+      const emoji = document.getElementById('emojiSelect').value;
+      const size = parseInt(document.getElementById('sizeSlider').value);
+      const obj = {
+        id: generateId(),
+        type: 'emoji',
+        content: emoji,
+        x: canvas.width/2,
+        y: canvas.height/2,
+        size,
+        color: '#000'
+      };
+      objects.push(obj);
+      selectedObj = obj;
+      drawAll();
+    });
+
+    // ---------- Adição de Forma ----------
+    document.getElementById('addShapeBtn').addEventListener('click', () => {
+      const shape = document.getElementById('shapeSelect').value;
+      const color = document.getElementById('colorPicker').value;
+      const size = parseInt(document.getElementById('sizeSlider').value);
+      const obj = {
+        id: generateId(),
+        type: 'shape',
+        shape,
+        content: null,
+        x: canvas.width/2,
+        y: canvas.height/2,
+        size,
+        color
+      };
+      objects.push(obj);
+      selectedObj = obj;
+      drawAll();
+    });
+
+    // ---------- Upload de Adesivo ----------
+    document.getElementById('stickerUpload').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        const size = parseInt(document.getElementById('sizeSlider').value);
+        const obj = {
+          id: generateId(),
+          type: 'sticker',
+          content: img,
+          x: canvas.width/2,
+          y: canvas.height/2,
+          size,
+          color: null
+        };
+        objects.push(obj);
+        selectedObj = obj;
+        drawAll();
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    // ---------- Seleção & Drag ----------
+    canvas.addEventListener('mousedown', e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      selectedObj = null;
+      for (let i = objects.length-1; i>=0; i--) {
+        const o = objects[i];
+        const dx = mx - o.x;
+        const dy = my - o.y;
+        const r = o.size/2;
+        // Para texto/emoji usamos círculo de raio aproximado
+        if (dx*dx + dy*dy <= r*r) {
+          selectedObj = o;
+          dragOffset.x = dx;
+          dragOffset.y = dy;
+          isDragging = true;
+          // traz objeto para frente
+          objects.splice(i,1);
+          objects.push(o);
+          break;
+        }
+      }
+      drawAll();
+    });
+
+    canvas.addEventListener('mousemove', e => {
+      if (!isDragging || !selectedObj) return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      selectedObj.x = mx - dragOffset.x;
+      selectedObj.y = my - dragOffset.y;
+      drawAll();
+    });
+
+    const stopDrag = () => { isDragging = false; };
+    canvas.addEventListener('mouseup', stopDrag);
+    canvas.addEventListener('mouseleave', stopDrag);
+
+    // ---------- Controle de tamanho ----------
+    document.getElementById('sizeSlider').addEventListener('input', e => {
+      const newSize = parseInt(e.target.value);
+      if (selectedObj) {
+        selectedObj.size = newSize;
+        drawAll();
+      }
+    });
+
+    // ---------- Controle de cor ----------
+    document.getElementById('colorPicker').addEventListener('input', e => {
+      if (!selectedObj) return;
+      if (selectedObj.type === 'text' || selectedObj.type === 'shape') {
+        selectedObj.color = e.target.value;
+        drawAll();
+      }
+    });
+
+    // ---------- Excluir objeto ----------
+    document.getElementById('deleteObjBtn').addEventListener('click', () => {
+      if (!selectedObj) return;
+      const idx = objects.findIndex(o => o.id === selectedObj.id);
+      if (idx !== -1) objects.splice(idx,1);
+      selectedObj = null;
+      drawAll();
+    });
+    // Tecla Delete
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Delete' && selectedObj) {
+        const idx = objects.findIndex(o => o.id === selectedObj.id);
+        if (idx !== -1) objects.splice(idx,1);
+        selectedObj = null;
+        drawAll();
+      }
+    });
+
+    // ---------- Download ----------
     document.getElementById('downloadBtn').addEventListener('click', () => {
       const link = document.createElement('a');
       link.download = 'imagem-criada.png';
@@ -151,10 +403,10 @@
       link.click();
     });
 
-    // Inicializa canvas vazio
+    // ---------- Inicialização ----------
     resizeCanvas();
 
-    // PWA: registro do Service Worker
+    // ---------- PWA ----------
     if (location.protocol === 'https:') {
       try {
         navigator.serviceWorker.register('sw.js')
